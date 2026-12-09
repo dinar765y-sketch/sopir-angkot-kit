@@ -1,0 +1,32 @@
+name: Unpack upload
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the uploaded zip into the repo
+        run: |
+          ls -la sopir-angkot-kit.zip
+          unzip -o sopir-angkot-kit.zip
+          rm sopir-angkot-kit.zip
+          ls -la
+          test -f src/videos/19_sopir_angkot/timeline.ts && echo "story OK" || (echo "story MISSING"; exit 1)
+          test -f public/19_sopir_angkot/vo_track.mp3 && echo "vo_track OK" || (echo "vo_track MISSING"; exit 1)
+      - name: Commit the unpacked tree (never workflow files)
+        run: |
+          git config user.name "sopir-angkot-kit-upload"
+          git config user.email "upload@local"
+          git add -A
+          git reset -q .github/workflows/render-sopir-angkot.yml 2>/dev/null || true
+          git checkout -- .github/workflows/render-sopir-angkot.yml 2>/dev/null || true
+          git status --short | head -100
+          git commit -m "Sopir Angkot KIT v1 (19_sopir_angkot)" || echo "nothing to commit"
+          git push
